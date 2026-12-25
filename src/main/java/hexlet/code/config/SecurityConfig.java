@@ -40,7 +40,7 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/", "/welcome", "/api/login")
+                auth.requestMatchers("/", "/index.html", "/assets/**", "/welcome", "/api/login")
                     .permitAll()
                     .anyRequest()
                     .authenticated())

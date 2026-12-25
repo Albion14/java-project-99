@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -175,6 +176,18 @@ class UserControllerTest {
   @Test
   void allowsPublicWelcomeRoute() throws Exception {
     mockMvc.perform(get("/welcome")).andExpect(status().isOk());
+  }
+
+  @Test
+  void servesFrontendWithoutAuthentication() throws Exception {
+    mockMvc.perform(get("/")).andExpect(status().isOk());
+
+    mockMvc
+        .perform(get("/index.html"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(org.hamcrest.Matchers.containsString("/assets/index-")));
+
+    mockMvc.perform(get("/assets/index-b4a95fb1.js")).andExpect(status().isOk());
   }
 
   private String login(String username, String password) {
