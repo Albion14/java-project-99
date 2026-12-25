@@ -3,6 +3,7 @@ package hexlet.code.controller;
 import hexlet.code.dto.LoginRequest;
 import hexlet.code.security.AppUserDetails;
 import hexlet.code.security.JwtService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,6 +25,7 @@ public class LoginController {
   }
 
   @PostMapping("/api/login")
+  @SecurityRequirements
   public String login(@RequestBody LoginRequest request) {
     if (request.username() == null
         || request.username().isBlank()

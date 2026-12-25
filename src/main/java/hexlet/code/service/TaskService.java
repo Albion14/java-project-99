@@ -3,12 +3,15 @@ package hexlet.code.service;
 import hexlet.code.dto.TaskCreateRequest;
 import hexlet.code.dto.TaskResponse;
 import hexlet.code.dto.TaskUpdateRequest;
+import hexlet.code.model.Label;
 import hexlet.code.model.Task;
 import hexlet.code.model.TaskStatus;
 import hexlet.code.model.User;
+import hexlet.code.repository.LabelRepository;
 import hexlet.code.repository.TaskRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import hexlet.code.repository.UserRepository;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Sort;
@@ -22,14 +25,17 @@ public class TaskService {
   private final TaskRepository taskRepository;
   private final TaskStatusRepository statusRepository;
   private final UserRepository userRepository;
+  private final LabelRepository labelRepository;
 
   public TaskService(
       TaskRepository taskRepository,
       TaskStatusRepository statusRepository,
-      UserRepository userRepository) {
+      UserRepository userRepository,
+      LabelRepository labelRepository) {
     this.taskRepository = taskRepository;
     this.statusRepository = statusRepository;
     this.userRepository = userRepository;
+    this.labelRepository = labelRepository;
   }
 
   @Transactional(readOnly = true)
@@ -52,6 +58,7 @@ public class TaskService {
     User assignee = getAssignee(request.assigneeId());
     Integer index = request.index() == null ? nextIndex(status.getId()) : request.index();
     Task task = new Task(request.title(), index, request.content(), status, assignee);
+    task.setLabels(getLabels(request.taskLabelIds()));
     return TaskResponse.from(taskRepository.saveAndFlush(task));
   }
 
@@ -75,6 +82,9 @@ public class TaskService {
     }
     if (request.hasAssignee()) {
       task.setAssignee(getAssignee(request.assigneeId()));
+    }
+    if (request.hasLabels()) {
+      task.setLabels(getLabels(request.taskLabelIds()));
     }
     return TaskResponse.from(taskRepository.saveAndFlush(task));
   }
@@ -107,6 +117,21 @@ public class TaskService {
     return userRepository
         .findById(id)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown assignee"));
+  }
+
+  private Set<Label> getLabels(List<Long> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return new LinkedHashSet<>();
+    }
+    if (ids.stream().anyMatch(id -> id == null)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid label");
+    }
+    Set<Long> uniqueIds = new LinkedHashSet<>(ids);
+    List<Label> labels = labelRepository.findAllById(uniqueIds);
+    if (labels.size() != uniqueIds.size()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown label");
+    }
+    return new LinkedHashSet<>(labels);
   }
 
   private int nextIndex(Long statusId) {

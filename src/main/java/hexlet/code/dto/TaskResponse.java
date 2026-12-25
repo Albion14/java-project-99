@@ -3,6 +3,7 @@ package hexlet.code.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import hexlet.code.model.Task;
 import java.time.LocalDate;
+import java.util.List;
 
 public record TaskResponse(
     Long id,
@@ -11,7 +12,8 @@ public record TaskResponse(
     @JsonProperty("assignee_id") Long assigneeId,
     String title,
     String content,
-    String status) {
+    String status,
+    List<Long> taskLabelIds) {
   public static TaskResponse from(Task task) {
     return new TaskResponse(
         task.getId(),
@@ -20,6 +22,7 @@ public record TaskResponse(
         task.getAssignee() == null ? null : task.getAssignee().getId(),
         task.getName(),
         task.getDescription(),
-        task.getTaskStatus().getSlug());
+        task.getTaskStatus().getSlug(),
+        task.getLabels().stream().map(label -> label.getId()).sorted().toList());
   }
 }

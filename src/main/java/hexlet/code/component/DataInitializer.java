@@ -1,7 +1,9 @@
 package hexlet.code.component;
 
+import hexlet.code.model.Label;
 import hexlet.code.model.TaskStatus;
 import hexlet.code.model.User;
+import hexlet.code.repository.LabelRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import hexlet.code.repository.UserRepository;
 import java.util.List;
@@ -15,18 +17,26 @@ public class DataInitializer implements CommandLineRunner {
   private final UserRepository userRepository;
   private final TaskStatusRepository taskStatusRepository;
   private final PasswordEncoder passwordEncoder;
+  private final LabelRepository labelRepository;
 
   public DataInitializer(
       UserRepository userRepository,
       TaskStatusRepository taskStatusRepository,
-      PasswordEncoder passwordEncoder) {
+      PasswordEncoder passwordEncoder,
+      LabelRepository labelRepository) {
     this.userRepository = userRepository;
     this.taskStatusRepository = taskStatusRepository;
     this.passwordEncoder = passwordEncoder;
+    this.labelRepository = labelRepository;
   }
 
   @Override
   public void run(String... args) {
+    for (String name : List.of("feature", "bug")) {
+      if (labelRepository.findByName(name).isEmpty()) {
+        labelRepository.save(new Label(name));
+      }
+    }
     if (userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
       userRepository.save(
           new User("Admin", "Hexlet", ADMIN_EMAIL, passwordEncoder.encode("qwerty")));

@@ -1,6 +1,7 @@
 package hexlet.code.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
+import java.util.List;
 
 public class TaskUpdateRequest {
   private Integer index;
@@ -10,6 +11,21 @@ public class TaskUpdateRequest {
   private String status;
   private boolean assigneePresent;
   private boolean contentPresent;
+  private List<Long> taskLabelIds;
+  private boolean labelsPresent;
+
+  public void setTaskLabelIds(List<Long> taskLabelIds) {
+    this.taskLabelIds = taskLabelIds;
+    labelsPresent = true;
+  }
+
+  public List<Long> taskLabelIds() {
+    return taskLabelIds;
+  }
+
+  public boolean hasLabels() {
+    return labelsPresent;
+  }
 
   public void setIndex(Integer index) {
     this.index = index;

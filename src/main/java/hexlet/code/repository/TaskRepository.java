@@ -9,5 +9,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
   boolean existsByTaskStatusId(Long taskStatusId);
 
+  boolean existsByLabelsId(Long labelId);
+
   Optional<Task> findFirstByTaskStatusIdOrderByIndexDesc(Long taskStatusId);
 }

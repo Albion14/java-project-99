@@ -6,10 +6,14 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "tasks")
@@ -32,6 +36,10 @@ public class Task {
 
   @ManyToOne(fetch = FetchType.LAZY)
   private User assignee;
+
+  @ManyToMany
+  @JoinTable(name = "task_labels")
+  private Set<Label> labels = new LinkedHashSet<>();
 
   private LocalDateTime createdAt;
 
@@ -75,6 +83,10 @@ public class Task {
     return assignee;
   }
 
+  public Set<Label> getLabels() {
+    return labels;
+  }
+
   public LocalDateTime getCreatedAt() {
     return createdAt;
   }
@@ -97,5 +109,10 @@ public class Task {
 
   public void setAssignee(User assignee) {
     this.assignee = assignee;
+  }
+
+  public void setLabels(Set<Label> labels) {
+    this.labels.clear();
+    this.labels.addAll(labels);
   }
 }
