@@ -1,6 +1,7 @@
 package hexlet.code.config;
 
 import hexlet.code.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -40,7 +41,9 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/", "/index.html", "/assets/**", "/welcome", "/api/login")
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR)
+                    .permitAll()
+                    .requestMatchers("/", "/index.html", "/assets/**", "/welcome", "/api/login")
                     .permitAll()
                     .anyRequest()
                     .authenticated())

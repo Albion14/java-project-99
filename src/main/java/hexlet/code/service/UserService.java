@@ -6,6 +6,8 @@ import hexlet.code.dto.UserUpdateRequest;
 import hexlet.code.model.User;
 import hexlet.code.repository.UserRepository;
 import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,8 +25,12 @@ public class UserService {
   }
 
   @Transactional(readOnly = true)
-  public List<UserResponse> findAll() {
-    return userRepository.findAll().stream().map(UserResponse::from).toList();
+  public List<UserResponse> findAll(Sort sort, List<Long> ids) {
+    Set<Long> selectedIds = ids == null ? null : Set.copyOf(ids);
+    return userRepository.findAll(sort).stream()
+        .filter(user -> selectedIds == null || selectedIds.contains(user.getId()))
+        .map(UserResponse::from)
+        .toList();
   }
 
   @Transactional(readOnly = true)
@@ -70,8 +76,11 @@ public class UserService {
   }
 
   @Transactional
-  public void delete(Long id) {
-    userRepository.delete(getUser(id));
+  public UserResponse delete(Long id) {
+    User user = getUser(id);
+    UserResponse response = UserResponse.from(user);
+    userRepository.delete(user);
+    return response;
   }
 
   private User getUser(Long id) {

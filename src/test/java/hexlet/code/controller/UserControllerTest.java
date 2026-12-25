@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import hexlet.code.model.User;
 import hexlet.code.repository.UserRepository;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,34 @@ class UserControllerTest {
   }
 
   @Test
+  void paginatesAndSortsUsersForReactAdmin() throws Exception {
+    User first = userRepository.save(new User("Aaron", "A", "aaron@example.com", "encoded"));
+    userRepository.save(new User("Zed", "Z", "zed@example.com", "encoded"));
+
+    mockMvc
+        .perform(
+            get("/api/users")
+                .header("Authorization", "Bearer " + adminToken)
+                .param("_start", "0")
+                .param("_end", "1")
+                .param("_sort", "email")
+                .param("_order", "ASC"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "3"))
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].email").value("aaron@example.com"));
+
+    mockMvc
+        .perform(
+            get("/api/users")
+                .header("Authorization", "Bearer " + adminToken)
+                .param("id", first.getId().toString()))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "1"))
+        .andExpect(jsonPath("$[0].id").value(first.getId()));
+  }
+
+  @Test
   void partiallyUpdatesUser() throws Exception {
     User user =
         userRepository.save(
@@ -132,7 +162,8 @@ class UserControllerTest {
     mockMvc
         .perform(
             delete("/api/users/" + user.getId()).header("Authorization", "Bearer " + ownerToken))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(user.getId()));
     mockMvc
         .perform(get("/api/users/" + user.getId()).header("Authorization", "Bearer " + adminToken))
         .andExpect(status().isNotFound());
@@ -182,12 +213,16 @@ class UserControllerTest {
   void servesFrontendWithoutAuthentication() throws Exception {
     mockMvc.perform(get("/")).andExpect(status().isOk());
 
-    mockMvc
-        .perform(get("/index.html"))
-        .andExpect(status().isOk())
-        .andExpect(content().string(org.hamcrest.Matchers.containsString("/assets/index-")));
-
-    mockMvc.perform(get("/assets/index-b4a95fb1.js")).andExpect(status().isOk());
+    String html =
+        mockMvc
+            .perform(get("/index.html"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    Matcher asset = Pattern.compile("/assets/[^\" ]+\\.js").matcher(html);
+    org.junit.jupiter.api.Assertions.assertTrue(asset.find());
+    mockMvc.perform(get(asset.group())).andExpect(status().isOk());
   }
 
   private String login(String username, String password) {
