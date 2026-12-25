@@ -32,12 +32,14 @@ class UserControllerTest {
   @Autowired private UserRepository userRepository;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private ObjectMapper objectMapper;
+  private String adminToken;
 
   @BeforeEach
   void cleanUsersExceptAdmin() {
     userRepository.findAll().stream()
         .filter(user -> !ADMIN_EMAIL.equals(user.getEmail()))
         .forEach(userRepository::delete);
+    adminToken = login(ADMIN_EMAIL, "qwerty");
   }
 
   @Test
@@ -51,7 +53,11 @@ class UserControllerTest {
                 "password", "secret"));
 
     mockMvc
-        .perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content(request))
+        .perform(
+            post("/api/users")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.id").isNumber())
         .andExpect(jsonPath("$.email").value("john@example.com"))
@@ -69,13 +75,13 @@ class UserControllerTest {
     User user = userRepository.save(new User("John", "Doe", "john@example.com", "encoded"));
 
     mockMvc
-        .perform(get("/api/users/" + user.getId()))
+        .perform(get("/api/users/" + user.getId()).header("Authorization", "Bearer " + adminToken))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.email").value("john@example.com"))
         .andExpect(jsonPath("$.password").doesNotExist());
 
     mockMvc
-        .perform(get("/api/users"))
+        .perform(get("/api/users").header("Authorization", "Bearer " + adminToken))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[*].email", hasItem("john@example.com")))
         .andExpect(jsonPath("$[*].password").doesNotExist());
@@ -83,12 +89,16 @@ class UserControllerTest {
 
   @Test
   void partiallyUpdatesUser() throws Exception {
-    User user = userRepository.save(new User("John", "Doe", "john@example.com", "encoded"));
+    User user =
+        userRepository.save(
+            new User("John", "Doe", "john@example.com", passwordEncoder.encode("secret")));
+    String ownerToken = login("john@example.com", "secret");
     String request = objectMapper.writeValueAsString(Map.of("email", "johnny@example.com"));
 
     mockMvc
         .perform(
             put("/api/users/" + user.getId())
+                .header("Authorization", "Bearer " + ownerToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(request))
         .andExpect(status().isOk())
@@ -103,16 +113,28 @@ class UserControllerTest {
         objectMapper.writeValueAsString(Map.of("email", "not-an-email", "password", "xy"));
 
     mockMvc
-        .perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content(request))
+        .perform(
+            post("/api/users")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
         .andExpect(status().isBadRequest());
   }
 
   @Test
   void deletesUser() throws Exception {
-    User user = userRepository.save(new User("John", "Doe", "john@example.com", "encoded"));
+    User user =
+        userRepository.save(
+            new User("John", "Doe", "john@example.com", passwordEncoder.encode("secret")));
+    String ownerToken = login("john@example.com", "secret");
 
-    mockMvc.perform(delete("/api/users/" + user.getId())).andExpect(status().isNoContent());
-    mockMvc.perform(get("/api/users/" + user.getId())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(
+            delete("/api/users/" + user.getId()).header("Authorization", "Bearer " + ownerToken))
+        .andExpect(status().isNoContent());
+    mockMvc
+        .perform(get("/api/users/" + user.getId()).header("Authorization", "Bearer " + adminToken))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -121,5 +143,52 @@ class UserControllerTest {
 
     org.junit.jupiter.api.Assertions.assertTrue(
         passwordEncoder.matches("qwerty", admin.getPassword()));
+  }
+
+  @Test
+  void returnsUnauthorizedForInvalidCredentialsAndAnonymousRequests() throws Exception {
+    String request =
+        objectMapper.writeValueAsString(Map.of("username", ADMIN_EMAIL, "password", "wrong"));
+
+    mockMvc
+        .perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(request))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void forbidsUpdatingAnotherUser() throws Exception {
+    User user =
+        userRepository.save(
+            new User("John", "Doe", "john@example.com", passwordEncoder.encode("secret")));
+    String request = objectMapper.writeValueAsString(Map.of("firstName", "Jane"));
+
+    mockMvc
+        .perform(
+            put("/api/users/" + user.getId())
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void allowsPublicWelcomeRoute() throws Exception {
+    mockMvc.perform(get("/welcome")).andExpect(status().isOk());
+  }
+
+  private String login(String username, String password) {
+    try {
+      String request =
+          objectMapper.writeValueAsString(Map.of("username", username, "password", password));
+      return mockMvc
+          .perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(request))
+          .andExpect(status().isOk())
+          .andReturn()
+          .getResponse()
+          .getContentAsString();
+    } catch (Exception exception) {
+      throw new IllegalStateException("Test login failed", exception);
+    }
   }
 }

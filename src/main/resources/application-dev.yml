@@ -10,3 +10,7 @@ spring:
       path: /h2-console
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
+security:
+  jwt:
+    secret: hexlet-local-jwt-secret-use-env-in-prod-32bytes-minimum
+    expiration: 86400000
