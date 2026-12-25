@@ -20,37 +20,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
-    private final UserService userService;
+  private final UserService userService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
+  public UserController(UserService userService) {
+    this.userService = userService;
+  }
 
-    @GetMapping
-    public List<UserResponse> index() {
-        return userService.findAll();
-    }
+  @GetMapping
+  public List<UserResponse> index() {
+    return userService.findAll();
+  }
 
-    @GetMapping("/{id}")
-    public UserResponse show(@PathVariable Long id) {
-        return userService.findById(id);
-    }
+  @GetMapping("/{id}")
+  public UserResponse show(@PathVariable Long id) {
+    return userService.findById(id);
+  }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
-        return userService.create(request);
-    }
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
+    return userService.create(request);
+  }
 
-    @PutMapping("/{id}")
-    public UserResponse update(
-            @PathVariable Long id, @Valid @RequestBody UserUpdateRequest request) {
-        return userService.update(id, request);
-    }
+  @PutMapping("/{id}")
+  public UserResponse update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request) {
+    return userService.update(id, request);
+  }
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        userService.delete(id);
-    }
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@PathVariable Long id) {
+    userService.delete(id);
+  }
 }

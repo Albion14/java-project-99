@@ -8,20 +8,20 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
-    private static final String ADMIN_EMAIL = "hexlet@example.com";
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+  private static final String ADMIN_EMAIL = "hexlet@example.com";
+  private final UserRepository userRepository;
+  private final PasswordEncoder passwordEncoder;
 
-    public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
+  public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    this.userRepository = userRepository;
+    this.passwordEncoder = passwordEncoder;
+  }
 
-    @Override
-    public void run(String... args) {
-        if (userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
-            userRepository.save(
-                    new User("Admin", "Hexlet", ADMIN_EMAIL, passwordEncoder.encode("qwerty")));
-        }
+  @Override
+  public void run(String... args) {
+    if (userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
+      userRepository.save(
+          new User("Admin", "Hexlet", ADMIN_EMAIL, passwordEncoder.encode("qwerty")));
     }
+  }
 }
