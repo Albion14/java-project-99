@@ -4,9 +4,11 @@ import hexlet.code.dto.UserCreateRequest;
 import hexlet.code.dto.UserResponse;
 import hexlet.code.dto.UserUpdateRequest;
 import hexlet.code.model.User;
+import hexlet.code.repository.TaskRepository;
 import hexlet.code.repository.UserRepository;
 import java.util.List;
 import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,10 +20,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final TaskRepository taskRepository;
 
-  public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+  public UserService(
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      TaskRepository taskRepository) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
+    this.taskRepository = taskRepository;
   }
 
   @Transactional(readOnly = true)
@@ -78,8 +85,16 @@ public class UserService {
   @Transactional
   public UserResponse delete(Long id) {
     User user = getUser(id);
+    if (taskRepository.existsByAssigneeId(id)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "User is assigned to a task");
+    }
     UserResponse response = UserResponse.from(user);
-    userRepository.delete(user);
+    try {
+      userRepository.delete(user);
+      userRepository.flush();
+    } catch (DataIntegrityViolationException exception) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "User is assigned to a task");
+    }
     return response;
   }
 

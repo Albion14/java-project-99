@@ -4,6 +4,7 @@ import hexlet.code.dto.TaskStatusCreateRequest;
 import hexlet.code.dto.TaskStatusResponse;
 import hexlet.code.dto.TaskStatusUpdateRequest;
 import hexlet.code.model.TaskStatus;
+import hexlet.code.repository.TaskRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import java.util.List;
 import java.util.Set;
@@ -17,16 +18,22 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class TaskStatusService {
   private final TaskStatusRepository repository;
+  private final TaskRepository taskRepository;
 
-  public TaskStatusService(TaskStatusRepository repository) {
+  public TaskStatusService(TaskStatusRepository repository, TaskRepository taskRepository) {
     this.repository = repository;
+    this.taskRepository = taskRepository;
   }
 
   @Transactional(readOnly = true)
-  public List<TaskStatusResponse> findAll(Sort sort, List<Long> ids) {
-    Set<Long> selectedIds = ids == null ? null : Set.copyOf(ids);
+  public List<TaskStatusResponse> findAll(Sort sort, List<String> ids) {
+    Set<String> selectedIds = ids == null ? null : Set.copyOf(ids);
     return repository.findAll(sort).stream()
-        .filter(status -> selectedIds == null || selectedIds.contains(status.getId()))
+        .filter(
+            status ->
+                selectedIds == null
+                    || selectedIds.contains(status.getId().toString())
+                    || selectedIds.contains(status.getSlug()))
         .map(TaskStatusResponse::from)
         .toList();
   }
@@ -59,8 +66,16 @@ public class TaskStatusService {
   @Transactional
   public TaskStatusResponse delete(Long id) {
     TaskStatus status = getStatus(id);
+    if (taskRepository.existsByTaskStatusId(id)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Status is used by a task");
+    }
     TaskStatusResponse response = TaskStatusResponse.from(status);
-    repository.delete(status);
+    try {
+      repository.delete(status);
+      repository.flush();
+    } catch (DataIntegrityViolationException exception) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Status is used by a task");
+    }
     return response;
   }
 

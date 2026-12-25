@@ -38,7 +38,7 @@ public class TaskStatusController {
       @RequestParam(name = "_end", required = false) Integer end,
       @RequestParam(name = "_sort", defaultValue = "id") String sortField,
       @RequestParam(name = "_order", defaultValue = "ASC") String order,
-      @RequestParam(name = "id", required = false) List<Long> ids) {
+      @RequestParam(name = "id", required = false) List<String> ids) {
     if (start < 0 || (end != null && end < start) || !SORT_FIELDS.contains(sortField)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid list parameters");
     }
