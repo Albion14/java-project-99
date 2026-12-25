@@ -4,6 +4,7 @@ import hexlet.code.dto.TaskCreateRequest;
 import hexlet.code.dto.TaskResponse;
 import hexlet.code.dto.TaskUpdateRequest;
 import hexlet.code.service.TaskService;
+import hexlet.code.specification.TaskFilter;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,10 @@ public class TaskController {
       @RequestParam(name = "_end", required = false) Integer end,
       @RequestParam(name = "_sort", defaultValue = "index") String sortField,
       @RequestParam(name = "_order", defaultValue = "ASC") String order,
+      @RequestParam(name = "titleCont", required = false) String titleCont,
+      @RequestParam(name = "assigneeId", required = false) Long assigneeId,
+      @RequestParam(name = "status", required = false) String status,
+      @RequestParam(name = "labelId", required = false) Long labelId,
       @RequestParam(name = "id", required = false) List<Long> ids) {
     if (start < 0 || (end != null && end < start) || !SORT_FIELDS.containsKey(sortField)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid list parameters");
@@ -56,7 +61,9 @@ public class TaskController {
     } catch (IllegalArgumentException exception) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sort order");
     }
-    List<TaskResponse> tasks = service.findAll(Sort.by(direction, SORT_FIELDS.get(sortField)), ids);
+    TaskFilter filter = new TaskFilter(titleCont, assigneeId, status, labelId, ids);
+    List<TaskResponse> tasks =
+        service.findAll(Sort.by(direction, SORT_FIELDS.get(sortField)), filter);
     int from = Math.min(start, tasks.size());
     int to = end == null ? tasks.size() : Math.min(end, tasks.size());
     return ResponseEntity.ok()

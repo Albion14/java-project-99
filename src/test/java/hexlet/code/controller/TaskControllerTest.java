@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import hexlet.code.repository.LabelRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import hexlet.code.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ class TaskControllerTest {
   @Autowired private ObjectMapper mapper;
   @Autowired private UserRepository users;
   @Autowired private TaskStatusRepository statuses;
+  @Autowired private LabelRepository labels;
   private String token;
   private Long userId;
 
@@ -162,6 +164,75 @@ class TaskControllerTest {
         .andExpect(status().isOk())
         .andExpect(header().string("X-Total-Count", "1"))
         .andExpect(jsonPath("$[0].slug").value("draft"));
+  }
+
+  @Test
+  void filtersTasksByTitleAssigneeStatusAndLabel() throws Exception {
+    Long bug = labels.findByName("bug").orElseThrow().getId();
+    Long feature = labels.findByName("feature").orElseThrow().getId();
+    long matching = createTask("Create new version", "to_be_fixed", userId, bug + "," + feature);
+    createTask("Create release notes", "draft", userId, feature.toString());
+    createTask("Fix build", "to_be_fixed", null, bug.toString());
+    createTask("Create 100%_done!", "draft", null, "");
+
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("titleCont", "cReAtE"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "3"))
+        .andExpect(jsonPath("$.length()").value(3));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("assigneeId", userId.toString()))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "2"));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("status", "to_be_fixed"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "2"));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("labelId", bug.toString()))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "2"));
+    mockMvc
+        .perform(
+            auth(get("/api/tasks"))
+                .param("titleCont", "create")
+                .param("assigneeId", userId.toString())
+                .param("status", "to_be_fixed")
+                .param("labelId", bug.toString())
+                .param("_start", "0")
+                .param("_end", "1"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "1"))
+        .andExpect(jsonPath("$[0].id").value(matching));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("titleCont", "%_done!"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "1"));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("labelId", "-1"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("X-Total-Count", "0"))
+        .andExpect(jsonPath("$.length()").value(0));
+    mockMvc
+        .perform(auth(get("/api/tasks")).param("assigneeId", "invalid"))
+        .andExpect(status().isBadRequest());
+  }
+
+  private long createTask(String title, String taskStatus, Long assignee, String labelIds)
+      throws Exception {
+    String body =
+        """
+        {"title":"%s","status":"%s","assignee_id":%s,"taskLabelIds":[%s]}
+        """
+            .formatted(title, taskStatus, assignee, labelIds);
+    String created =
+        mockMvc
+            .perform(auth(post("/api/tasks")).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return mapper.readTree(created).get("id").asLong();
   }
 
   @Test

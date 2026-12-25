@@ -11,6 +11,7 @@ import hexlet.code.repository.LabelRepository;
 import hexlet.code.repository.TaskRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import hexlet.code.repository.UserRepository;
+import hexlet.code.specification.TaskFilter;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,10 +40,8 @@ public class TaskService {
   }
 
   @Transactional(readOnly = true)
-  public List<TaskResponse> findAll(Sort sort, List<Long> ids) {
-    Set<Long> selectedIds = ids == null ? null : Set.copyOf(ids);
-    return taskRepository.findAll(sort).stream()
-        .filter(task -> selectedIds == null || selectedIds.contains(task.getId()))
+  public List<TaskResponse> findAll(Sort sort, TaskFilter filter) {
+    return taskRepository.findAll(filter.toSpecification(), sort).stream()
         .map(TaskResponse::from)
         .toList();
   }
