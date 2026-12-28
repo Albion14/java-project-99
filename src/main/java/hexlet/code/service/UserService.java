@@ -47,13 +47,14 @@ public class UserService {
 
   @Transactional
   public UserResponse create(UserCreateRequest request) {
+    checkEmailAvailable(request.email(), null);
     User user =
         new User(
             request.firstName(),
             request.lastName(),
             request.email(),
             passwordEncoder.encode(request.password()));
-    return UserResponse.from(userRepository.save(user));
+    return save(user);
   }
 
   @Transactional
@@ -64,6 +65,7 @@ public class UserService {
       if (request.email().isBlank()) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email must not be blank");
       }
+      checkEmailAvailable(request.email(), id);
       user.setEmail(request.email());
     }
     if (request.firstName() != null) {
@@ -79,7 +81,7 @@ public class UserService {
       user.setPassword(passwordEncoder.encode(request.password()));
     }
 
-    return UserResponse.from(userRepository.save(user));
+    return save(user);
   }
 
   @Transactional
@@ -102,5 +104,19 @@ public class UserService {
     return userRepository
         .findById(id)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+  }
+
+  private void checkEmailAvailable(String email, Long id) {
+    if (userRepository.findByEmail(email).filter(user -> !user.getId().equals(id)).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already in use");
+    }
+  }
+
+  private UserResponse save(User user) {
+    try {
+      return UserResponse.from(userRepository.saveAndFlush(user));
+    } catch (DataIntegrityViolationException exception) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already in use");
+    }
   }
 }

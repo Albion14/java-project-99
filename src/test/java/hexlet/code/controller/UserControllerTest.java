@@ -139,6 +139,29 @@ class UserControllerTest {
   }
 
   @Test
+  void rejectsDuplicateEmails() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/users")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"hexlet@example.com\",\"password\":\"secret\"}"))
+        .andExpect(status().isBadRequest());
+
+    User user =
+        userRepository.save(
+            new User("John", "Doe", "john@example.com", passwordEncoder.encode("secret")));
+    String ownerToken = login("john@example.com", "secret");
+    mockMvc
+        .perform(
+            put("/api/users/" + user.getId())
+                .header("Authorization", "Bearer " + ownerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"hexlet@example.com\"}"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
   void rejectsInvalidUserData() throws Exception {
     String request =
         objectMapper.writeValueAsString(Map.of("email", "not-an-email", "password", "xy"));
