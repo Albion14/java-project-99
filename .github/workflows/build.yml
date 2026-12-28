@@ -15,7 +15,5 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14'
-      - name: Check formatting and tests
-        run: gradle check
+      - name: Build and verify coverage
+        run: ./gradlew build
