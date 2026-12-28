@@ -1,38 +1,63 @@
-# Менеджер задач (Java)
+# Менеджер задач
 
-[![hexlet-check](https://github.com/Albion14/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Albion14/java-project-99/actions)
+Учебное веб-приложение на Spring Boot для управления задачами, исполнителями, статусами и метками. Интерфейс построен на React Admin.
 
-На практике узнаете про проектирование баз данных, связи между сущностями, PaaS, ORM, мониторинг ошибок, Swagger, фреймворк Spring.
+[![build](https://github.com/Albion14/java-project-99/actions/workflows/build.yml/badge.svg)](https://github.com/Albion14/java-project-99/actions/workflows/build.yml)
+[![hexlet-check](https://github.com/Albion14/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Albion14/java-project-99/actions/workflows/hexlet-check.yml)
 
-Учебный проект Хекслета: https://ru.hexlet.io/programs/java
-Как это должно работать: https://files.hexlet.app/a/xg6yxv
+[Открыть приложение на Render](https://java-project-99-0nfi.onrender.com/) · [Swagger UI](https://java-project-99-0nfi.onrender.com/swagger-ui.html)
 
 ## Стек
 
-- Java
+Java 21, Spring Boot, Spring Data JPA, Spring Security, JWT, PostgreSQL, H2, React Admin, OpenAPI, Sentry, Gradle.
 
-## Установка
+## Локальный запуск
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Понадобятся JDK 21, Node.js с npm и Git. Gradle запускается через wrapper.
 
 ```bash
 git clone https://github.com/Albion14/java-project-99.git
 cd java-project-99
+npm ci
+npx build-frontend
+./gradlew bootRun
 ```
 
-## Использование
+В Windows используйте `.\gradlew.bat bootRun` вместо `./gradlew bootRun`.
+Откройте http://localhost:8080/. Профиль `dev` использует H2 в памяти.
+При первом запуске создаётся учебный пользователь `hexlet@example.com` с паролем `qwerty`.
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+## API
 
----
+Описание доступно по адресу http://localhost:8080/swagger-ui.html.
+Получите JWT запросом `POST /api/login` с полями `username` и `password`.
+Для остальных API-запросов передавайте заголовок `Authorization: Bearer <token>`.
 
-<details>
-<summary>Автоматические тесты Хекслета</summary>
+Ресурсы находятся по путям `/api/users`, `/api/tasks`, `/api/task_statuses` и `/api/labels`.
+Список задач поддерживает параметры `titleCont`, `assigneeId`, `status` и `labelId`.
 
-Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
+## Проверки
 
-</details>
+```bash
+./gradlew build
+```
 
-## О Хекслете
+Сборка запускает JUnit, Spotless и проверку JaCoCo с порогом покрытия инструкций 80%.
+HTML-отчёт находится в `build/reports/jacoco/test/html`.
+Также доступны команды `make lint`, `make test` и `make build`.
 
-[Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+## Production
+
+Dockerfile собирает интерфейс и приложение. Для запуска с профилем `prod` задайте переменные окружения
+
+| Переменная | Назначение |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `DB_URL` | JDBC URL PostgreSQL |
+| `DB_USERNAME` | Пользователь PostgreSQL |
+| `DB_PASSWORD` | Пароль PostgreSQL |
+| `JWT_SECRET` | Случайный секрет для подписи JWT, минимум 32 байта |
+| `SENTRY_DSN` | DSN проекта Sentry для отправки ошибок |
+
+Render передаёт порт через `PORT`. Секреты храните в настройках окружения сервиса.
+После первого запуска смените пароль учебного администратора в production.
