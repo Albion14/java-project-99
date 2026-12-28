@@ -1,9 +1,12 @@
 # Менеджер задач
 
-Учебное веб-приложение на Spring Boot для управления задачами, исполнителями, статусами и метками. Интерфейс построен на React Admin.
-
 [![build](https://github.com/Albion14/java-project-99/actions/workflows/build.yml/badge.svg)](https://github.com/Albion14/java-project-99/actions/workflows/build.yml)
+
 [![hexlet-check](https://github.com/Albion14/java-project-99/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/Albion14/java-project-99/actions/workflows/hexlet-check.yml)
+
+[![JaCoCo coverage](https://img.shields.io/badge/JaCoCo-91.91%25-brightgreen)](https://github.com/Albion14/java-project-99/actions/workflows/build.yml)
+
+Менеджер задач — веб-приложение для управления задачами. Пользователи могут создавать и редактировать задачи, назначать исполнителей, выбирать статусы и метки. Приложение предоставляет REST API с JWT-аутентификацией и документацией Swagger/OpenAPI.
 
 [Открыть приложение на Render](https://java-project-99-0nfi.onrender.com/) · [Swagger UI](https://java-project-99-0nfi.onrender.com/swagger-ui.html)
 
@@ -61,3 +64,16 @@ Dockerfile собирает интерфейс и приложение. Для �
 
 Render передаёт порт через `PORT`. Секреты храните в настройках окружения сервиса.
 После первого запуска смените пароль учебного администратора в production.
+
+---
+
+<details>
+<summary>Автоматические тесты Хекслета</summary>
+
+Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
+
+</details>
+
+## О Хекслете
+
+[Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
