@@ -11,3 +11,7 @@ security:
   jwt:
     secret: ${JWT_SECRET}
     expiration: ${JWT_EXPIRATION:86400000}
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: production
+  send-default-pii: false
