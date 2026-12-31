@@ -1,17 +1,26 @@
 package hexlet.code.dto;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public class TaskUpdateRequest {
   private Integer index;
   private Long assigneeId;
+
+  @Pattern(regexp = "(?s).*\\S.*")
   private String title;
+
   private String content;
+
+  @Pattern(regexp = "(?s).*\\S.*")
   private String status;
+
   private boolean assigneePresent;
   private boolean contentPresent;
-  private List<Long> taskLabelIds;
+  private List<@NotNull @Positive Long> taskLabelIds;
   private boolean labelsPresent;
 
   public void setTaskLabelIds(List<Long> taskLabelIds) {

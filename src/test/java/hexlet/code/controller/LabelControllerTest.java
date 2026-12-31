@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hexlet.code.repository.LabelRepository;
+import hexlet.code.support.ControllerTestSupport;
+import hexlet.code.support.TestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,13 +22,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Transactional
-class LabelControllerTest {
+class LabelControllerTest extends ControllerTestSupport {
   @Autowired private MockMvc mockMvc;
   @Autowired private ObjectMapper mapper;
   @Autowired private LabelRepository labels;
@@ -39,7 +39,7 @@ class LabelControllerTest {
             .perform(
                 post("/api/login")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"username\":\"hexlet@example.com\",\"password\":\"qwerty\"}"))
+                    .content(TestFixtures.login()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -58,7 +58,7 @@ class LabelControllerTest {
             .perform(
                 auth(post("/api/labels"))
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"name\":\"documentation\"}"))
+                    .content(TestFixtures.label("documentation")))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.createdAt").exists())
             .andReturn()
@@ -73,7 +73,7 @@ class LabelControllerTest {
         .perform(
             auth(put("/api/labels/" + id))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"docs\"}"))
+                .content(TestFixtures.label("docs")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("docs"));
     mockMvc.perform(auth(delete("/api/labels/" + id))).andExpect(status().isOk());

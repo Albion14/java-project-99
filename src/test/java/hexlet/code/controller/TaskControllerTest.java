@@ -12,6 +12,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import hexlet.code.repository.LabelRepository;
 import hexlet.code.repository.TaskStatusRepository;
 import hexlet.code.repository.UserRepository;
+import hexlet.code.support.ControllerTestSupport;
+import hexlet.code.support.TestFixtures;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,13 +24,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Transactional
-class TaskControllerTest {
+class TaskControllerTest extends ControllerTestSupport {
   @Autowired private MockMvc mockMvc;
   @Autowired private ObjectMapper mapper;
   @Autowired private UserRepository users;
@@ -44,7 +45,7 @@ class TaskControllerTest {
             .perform(
                 post("/api/login")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"username\":\"hexlet@example.com\",\"password\":\"qwerty\"}"))
+                    .content(TestFixtures.login()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -170,10 +171,10 @@ class TaskControllerTest {
   void filtersTasksByTitleAssigneeStatusAndLabel() throws Exception {
     Long bug = labels.findByName("bug").orElseThrow().getId();
     Long feature = labels.findByName("feature").orElseThrow().getId();
-    long matching = createTask("Create new version", "to_be_fixed", userId, bug + "," + feature);
-    createTask("Create release notes", "draft", userId, feature.toString());
-    createTask("Fix build", "to_be_fixed", null, bug.toString());
-    createTask("Create 100%_done!", "draft", null, "");
+    long matching = createTask("Create new version", "to_be_fixed", userId, List.of(bug, feature));
+    createTask("Create release notes", "draft", userId, List.of(feature));
+    createTask("Fix build", "to_be_fixed", null, List.of(bug));
+    createTask("Create 100%_done!", "draft", null, List.of());
 
     mockMvc
         .perform(auth(get("/api/tasks")).param("titleCont", "cReAtE"))
@@ -218,13 +219,9 @@ class TaskControllerTest {
         .andExpect(status().isBadRequest());
   }
 
-  private long createTask(String title, String taskStatus, Long assignee, String labelIds)
+  private long createTask(String title, String taskStatus, Long assignee, List<Long> labelIds)
       throws Exception {
-    String body =
-        """
-        {"title":"%s","status":"%s","assignee_id":%s,"taskLabelIds":[%s]}
-        """
-            .formatted(title, taskStatus, assignee, labelIds);
+    String body = TestFixtures.task(title, taskStatus, assignee, labelIds);
     String created =
         mockMvc
             .perform(auth(post("/api/tasks")).contentType(MediaType.APPLICATION_JSON).content(body))

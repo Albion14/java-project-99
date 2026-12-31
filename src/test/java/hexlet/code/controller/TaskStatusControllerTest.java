@@ -13,7 +13,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import hexlet.code.component.DataInitializer;
 import hexlet.code.model.TaskStatus;
 import hexlet.code.repository.TaskStatusRepository;
-import java.util.Map;
+import hexlet.code.support.ControllerTestSupport;
+import hexlet.code.support.TestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,13 +24,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Transactional
-class TaskStatusControllerTest {
+class TaskStatusControllerTest extends ControllerTestSupport {
   @Autowired private MockMvc mockMvc;
   @Autowired private ObjectMapper objectMapper;
   @Autowired private TaskStatusRepository repository;
@@ -43,10 +42,7 @@ class TaskStatusControllerTest {
             .perform(
                 post("/api/login")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        """
-                        {"username":"hexlet@example.com","password":"qwerty"}
-                        """))
+                    .content(TestFixtures.login()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -94,8 +90,7 @@ class TaskStatusControllerTest {
 
   @Test
   void createsReadsUpdatesAndDeletesStatus() throws Exception {
-    String body =
-        objectMapper.writeValueAsString(Map.of("name", "In progress", "slug", "in_progress"));
+    String body = TestFixtures.status("In progress", "in_progress");
     String created =
         mockMvc
             .perform(

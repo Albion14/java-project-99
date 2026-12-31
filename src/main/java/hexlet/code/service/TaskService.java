@@ -3,6 +3,8 @@ package hexlet.code.service;
 import hexlet.code.dto.TaskCreateRequest;
 import hexlet.code.dto.TaskResponse;
 import hexlet.code.dto.TaskUpdateRequest;
+import hexlet.code.exception.InvalidReferenceException;
+import hexlet.code.exception.ResourceNotFoundException;
 import hexlet.code.model.Label;
 import hexlet.code.model.Task;
 import hexlet.code.model.TaskStatus;
@@ -16,10 +18,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class TaskService {
@@ -65,9 +65,6 @@ public class TaskService {
   public TaskResponse update(Long id, TaskUpdateRequest request) {
     Task task = getTask(id);
     if (request.title() != null) {
-      if (request.title().isBlank()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title must not be blank");
-      }
       task.setName(request.title());
     }
     if (request.index() != null) {
@@ -99,14 +96,13 @@ public class TaskService {
   private Task getTask(Long id) {
     return taskRepository
         .findById(id)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
+        .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
   }
 
   private TaskStatus getStatus(String slug) {
     return statusRepository
         .findBySlug(slug)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown task status"));
+        .orElseThrow(() -> new InvalidReferenceException("Unknown task status"));
   }
 
   private User getAssignee(Long id) {
@@ -115,20 +111,17 @@ public class TaskService {
     }
     return userRepository
         .findById(id)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown assignee"));
+        .orElseThrow(() -> new InvalidReferenceException("Unknown assignee"));
   }
 
   private Set<Label> getLabels(List<Long> ids) {
     if (ids == null || ids.isEmpty()) {
       return new LinkedHashSet<>();
     }
-    if (ids.stream().anyMatch(id -> id == null)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid label");
-    }
     Set<Long> uniqueIds = new LinkedHashSet<>(ids);
     List<Label> labels = labelRepository.findAllById(uniqueIds);
     if (labels.size() != uniqueIds.size()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown label");
+      throw new InvalidReferenceException("Unknown label");
     }
     return new LinkedHashSet<>(labels);
   }

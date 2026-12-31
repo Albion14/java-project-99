@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.hibernate.Hibernate;
 
 @Entity
 @Table(name = "tasks")
@@ -114,5 +115,22 @@ public class Task {
   public void setLabels(Set<Label> labels) {
     this.labels.clear();
     this.labels.addAll(labels);
+  }
+
+  @Override
+  public boolean equals(Object other) {
+    if (this == other) {
+      return true;
+    }
+    if (other == null || Hibernate.getClass(this) != Hibernate.getClass(other)) {
+      return false;
+    }
+    Task entity = (Task) other;
+    return getId() != null && getId().equals(entity.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return Hibernate.getClass(this).hashCode();
   }
 }

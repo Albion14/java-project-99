@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import hexlet.code.model.User;
 import hexlet.code.repository.UserRepository;
+import hexlet.code.support.ControllerTestSupport;
+import hexlet.code.support.TestFixtures;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-class UserControllerTest {
+class UserControllerTest extends ControllerTestSupport {
   private static final String ADMIN_EMAIL = "hexlet@example.com";
 
   @Autowired private MockMvc mockMvc;
@@ -145,7 +147,7 @@ class UserControllerTest {
             post("/api/users")
                 .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"hexlet@example.com\",\"password\":\"secret\"}"))
+                .content(TestFixtures.user(ADMIN_EMAIL, "secret")))
         .andExpect(status().isBadRequest());
 
     User user =
@@ -250,8 +252,7 @@ class UserControllerTest {
 
   private String login(String username, String password) {
     try {
-      String request =
-          objectMapper.writeValueAsString(Map.of("username", username, "password", password));
+      String request = TestFixtures.login(username, password);
       return mockMvc
           .perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(request))
           .andExpect(status().isOk())

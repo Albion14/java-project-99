@@ -3,6 +3,9 @@ package hexlet.code.service;
 import hexlet.code.dto.UserCreateRequest;
 import hexlet.code.dto.UserResponse;
 import hexlet.code.dto.UserUpdateRequest;
+import hexlet.code.exception.InvalidReferenceException;
+import hexlet.code.exception.ResourceInUseException;
+import hexlet.code.exception.ResourceNotFoundException;
 import hexlet.code.model.User;
 import hexlet.code.repository.TaskRepository;
 import hexlet.code.repository.UserRepository;
@@ -10,11 +13,9 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
@@ -62,9 +63,6 @@ public class UserService {
     User user = getUser(id);
 
     if (request.email() != null) {
-      if (request.email().isBlank()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email must not be blank");
-      }
       checkEmailAvailable(request.email(), id);
       user.setEmail(request.email());
     }
@@ -75,9 +73,6 @@ public class UserService {
       user.setLastName(request.lastName());
     }
     if (request.password() != null) {
-      if (request.password().isBlank()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must not be blank");
-      }
       user.setPassword(passwordEncoder.encode(request.password()));
     }
 
@@ -88,14 +83,14 @@ public class UserService {
   public UserResponse delete(Long id) {
     User user = getUser(id);
     if (taskRepository.existsByAssigneeId(id)) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "User is assigned to a task");
+      throw new ResourceInUseException("User is assigned to a task");
     }
     UserResponse response = UserResponse.from(user);
     try {
       userRepository.delete(user);
       userRepository.flush();
     } catch (DataIntegrityViolationException exception) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "User is assigned to a task");
+      throw new ResourceInUseException("User is assigned to a task");
     }
     return response;
   }
@@ -103,12 +98,12 @@ public class UserService {
   private User getUser(Long id) {
     return userRepository
         .findById(id)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
   }
 
   private void checkEmailAvailable(String email, Long id) {
     if (userRepository.findByEmail(email).filter(user -> !user.getId().equals(id)).isPresent()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already in use");
+      throw new InvalidReferenceException("Email is already in use");
     }
   }
 
@@ -116,7 +111,7 @@ public class UserService {
     try {
       return UserResponse.from(userRepository.saveAndFlush(user));
     } catch (DataIntegrityViolationException exception) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already in use");
+      throw new InvalidReferenceException("Email is already in use");
     }
   }
 }
